@@ -1,0 +1,142 @@
+import pygame
+import sys
+import time
+import math
+
+pygame.init()
+screen = pygame.display.set_mode((1400, 800))
+pygame.display.set_caption("Ideal Projectile Motion")
+
+clock = pygame.time.Clock()
+running = True
+playing = False
+
+dragging = False
+offset_x = 0
+offset_y = 0
+
+font = pygame.font.Font(None, 36)
+label_font = pygame.font.Font(None, 28)
+input_boxes = {
+    "vx": pygame.Rect(30, 45, 220, 42),
+    "vy": pygame.Rect(730, 45, 220, 42),
+}
+velocity_inputs = {"vx": "0", "vy": "0"}
+active_field = None
+input_error = ""
+color_inactive = pygame.Color("lightskyblue3")
+color_active = pygame.Color("dodgerblue2")
+
+color_ball = (0, 0, 255)
+x = 60
+y = 120
+radius = 20
+
+v_y = 0 #int(input("intial vertical velocity (ex: 100)> "))
+a_y = 300
+
+v_x = 0 #int(input("intial horizontal velocity (ex: 100)> "))
+a_x = 0
+
+
+while running:
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+        if playing == False:
+            if event.type == pygame.MOUSEBUTTONDOWN:
+                clicked_field = next(
+                    (name for name, box in input_boxes.items() if box.collidepoint(event.pos)),
+                    None,
+                )
+                active_field = clicked_field
+
+                if event.button == 1:
+                    mouse_x, mouse_y = event.pos
+                    distance = math.hypot(mouse_x - x, mouse_y - y)
+                    
+                    if clicked_field is None and distance <= radius:
+                        dragging = True
+                        offset_x = x - mouse_x
+                        offset_y = y - mouse_y
+
+            elif event.type == pygame.MOUSEBUTTONUP:
+                if event.button == 1:
+                    dragging = False
+
+            elif event.type == pygame.MOUSEMOTION:
+                if dragging:
+                    mouse_x, mouse_y = event.pos
+                    x = mouse_x + offset_x
+                    y = mouse_y + offset_y
+
+            if event.type == pygame.KEYDOWN:
+                if active_field is not None:
+                    if event.key == pygame.K_RETURN:
+                        active_field = None
+                    elif event.key == pygame.K_BACKSPACE:
+                        velocity_inputs[active_field] = velocity_inputs[active_field][:-1]
+                    elif event.unicode in "0123456789.-":
+                        velocity_inputs[active_field] += event.unicode
+                elif event.key == pygame.K_SPACE:
+                    try:
+                        v_x = float(velocity_inputs["vx"])
+                        v_y = float(velocity_inputs["vy"])
+                    except ValueError:
+                        input_error = "Enter a valid number for both velocities."
+                    else:
+                        input_error = ""
+                        playing = True
+            
+    screen.fill((0, 0, 0))
+    pygame.draw.line(screen, (255, 255, 255), (0, 0), (0, 800), 5)
+    pygame.draw.line(screen, (255, 255, 255), (0, 800), (1400, 800), 5)
+    for i in range(100, 801, 100):
+        pygame.draw.line(screen, (255, 255, 255), (0, i), (10, i), 5)
+    for i in range(100, 1401, 100):
+        pygame.draw.line(screen, (255, 255, 255), (i, 800), (i, 790), 5)
+
+    for name, label in (("vx", "Horizontal velocity (px/s)"), ("vy", "Vertical velocity (px/s)")):
+        box = input_boxes[name]
+        editable = not playing
+        is_active = active_field == name and editable
+        text_color = (255, 255, 255) if editable else (150, 150, 150)
+        border_color = color_active if is_active else color_inactive if editable else (100, 100, 100)
+
+        screen.blit(label_font.render(label, True, text_color), (box.x, 12))
+        pygame.draw.rect(screen, border_color, box, 2)
+        text_surface = font.render(velocity_inputs[name], True, text_color)
+        screen.blit(text_surface, (box.x + 8, box.y + 5))
+
+    if input_error:
+        error_surface = label_font.render(input_error, True, (255, 80, 80))
+        screen.blit(error_surface, (30, 100))
+
+    ball = pygame.draw.circle(screen, color_ball, (x, y), radius)
+
+    if playing == False:
+        color_ball = (0, 0, 255)
+
+        
+    
+    dt = clock.tick(60) / 1000
+    if playing:
+        color_ball = (0, 255, 0)
+
+        y += (v_y*dt + 0.5*a_y*(dt**2))
+        v_y += (a_y*dt)
+
+        x += (v_x*dt + 0.5*a_x*(dt**2))
+
+
+        if y >= 780:
+            y=780
+            v_y=0
+            playing = False
+
+
+
+    pygame.display.flip()
+
+pygame.quit()
+sys.exit()
