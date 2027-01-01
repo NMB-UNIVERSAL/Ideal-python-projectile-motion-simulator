@@ -31,6 +31,7 @@ color_ball = (0, 0, 255)
 x = 60
 y = 120
 radius = 20
+trail_positions = []
 
 v_y = 0 #int(input("intial vertical velocity (ex: 100)> "))
 a_y = 300
@@ -81,11 +82,12 @@ while running:
                 elif event.key == pygame.K_SPACE:
                     try:
                         v_x = float(velocity_inputs["vx"])
-                        v_y = float(velocity_inputs["vy"])
+                        v_y = -float(velocity_inputs["vy"])
                     except ValueError:
                         input_error = "Enter a valid number for both velocities."
                     else:
                         input_error = ""
+                        trail_positions.clear()
                         playing = True
             
     screen.fill((0, 0, 0))
@@ -112,8 +114,6 @@ while running:
         error_surface = label_font.render(input_error, True, (255, 80, 80))
         screen.blit(error_surface, (30, 100))
 
-    ball = pygame.draw.circle(screen, color_ball, (x, y), radius)
-
     if playing == False:
         color_ball = (0, 0, 255)
 
@@ -128,13 +128,17 @@ while running:
 
         x += (v_x*dt + 0.5*a_x*(dt**2))
 
+        trail_positions.append((round(x), round(y)))
 
         if y >= 780:
             y=780
             v_y=0
             playing = False
 
+    for position in trail_positions:
+        pygame.draw.circle(screen, (255, 255, 255), position, 2)
 
+    pygame.draw.circle(screen, color_ball, (round(x), round(y)), radius)
 
     pygame.display.flip()
 
