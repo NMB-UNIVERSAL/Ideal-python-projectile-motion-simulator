@@ -19,9 +19,10 @@ font = pygame.font.Font(None, 36)
 label_font = pygame.font.Font(None, 28)
 input_boxes = {
     "vx": pygame.Rect(30, 45, 220, 42),
-    "vy": pygame.Rect(730, 45, 220, 42),
+    "vy": pygame.Rect(300, 45, 220, 42),
+    "angle": pygame.Rect(1080, 45, 220, 42),
 }
-velocity_inputs = {"vx": "0", "vy": "0"}
+velocity_inputs = {"vx": "0", "vy": "0", "angle": "45"}
 active_field = None
 input_error = ""
 color_inactive = pygame.Color("lightskyblue3")
@@ -38,6 +39,7 @@ a_y = 300
 
 v_x = 0 #int(input("intial horizontal velocity (ex: 100)> "))
 a_x = 0
+angle = 45
 
 
 while running:
@@ -83,8 +85,9 @@ while running:
                     try:
                         v_x = float(velocity_inputs["vx"])
                         v_y = -float(velocity_inputs["vy"])
+                        angle = float(velocity_inputs["angle"])
                     except ValueError:
-                        input_error = "Enter a valid number for both velocities."
+                        input_error = "Enter valid numbers for both velocities and the angle."
                     else:
                         input_error = ""
                         trail_positions.clear()
@@ -98,7 +101,11 @@ while running:
     for i in range(100, 1401, 100):
         pygame.draw.line(screen, (255, 255, 255), (i, 800), (i, 790), 5)
 
-    for name, label in (("vx", "Horizontal velocity (px/s)"), ("vy", "Vertical velocity (px/s)")):
+    for name, label in (
+        ("vx", "Horizontal velocity (px/s)"),
+        ("vy", "Vertical velocity (px/s)"),
+        ("angle", "Launch angle (degrees)"),
+    ):
         box = input_boxes[name]
         editable = not playing
         is_active = active_field == name and editable
@@ -116,6 +123,19 @@ while running:
 
     if playing == False:
         color_ball = (0, 0, 255)
+        try:
+            preview_vx = float(velocity_inputs["vx"]) * math.cos(math.radians(float(velocity_inputs["angle"])))
+            preview_vy = float(velocity_inputs["vy"]) * math.sin(math.radians(float(velocity_inputs["angle"])))
+        except ValueError:
+            preview_vx = preview_vy = 0
+
+        preview_speed = math.hypot(preview_vx, preview_vy)
+        if preview_speed > 0:
+            line_length = 100
+            end_x = round(x + line_length * preview_vx / preview_speed)
+            end_y = round(y - line_length * preview_vy / preview_speed)
+            pygame.draw.line(screen, (255, 255, 255), (round(x), round(y)), (round(x + line_length), round(y)), 1)
+            pygame.draw.line(screen, (255, 200, 0), (round(x), round(y)), (end_x, end_y), 3)
 
         
     
@@ -123,10 +143,10 @@ while running:
     if playing:
         color_ball = (0, 255, 0)
 
-        y += (v_y*dt + 0.5*a_y*(dt**2))
+        y += (v_y*math.sin(math.radians(angle))*dt + 0.5*a_y*(dt**2))
         v_y += (a_y*dt)
 
-        x += (v_x*dt + 0.5*a_x*(dt**2))
+        x += (v_x*math.cos(math.radians(angle))*dt + 0.5*a_x*(dt**2))
 
         trail_positions.append((round(x), round(y)))
 
@@ -138,7 +158,7 @@ while running:
     for position in trail_positions:
         pygame.draw.circle(screen, (255, 255, 255), position, 2)
 
-    pygame.draw.circle(screen, color_ball, (round(x), round(y)), radius)
+    pygame.draw.circle(screen, color_ball, (round(x), round(y)), radius) #ball
 
     pygame.display.flip()
 
