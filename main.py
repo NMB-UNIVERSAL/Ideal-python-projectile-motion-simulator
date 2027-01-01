@@ -22,7 +22,7 @@ input_boxes = {
     "vy": pygame.Rect(300, 45, 220, 42),
     "angle": pygame.Rect(1080, 45, 220, 42),
 }
-velocity_inputs = {"vx": "0", "vy": "0", "angle": "45"}
+velocity_inputs = {"vx": "0", "vy": "0", "angle": "0"}
 active_field = None
 input_error = ""
 color_inactive = pygame.Color("lightskyblue3")
@@ -39,7 +39,7 @@ a_y = 300
 
 v_x = 0 #int(input("intial horizontal velocity (ex: 100)> "))
 a_x = 0
-angle = 45
+angle = 0
 
 
 while running:
@@ -83,9 +83,10 @@ while running:
                         velocity_inputs[active_field] += event.unicode
                 elif event.key == pygame.K_SPACE:
                     try:
-                        v_x = float(velocity_inputs["vx"])
-                        v_y = -float(velocity_inputs["vy"])
                         angle = float(velocity_inputs["angle"])
+                        angle_radians = math.radians(angle)
+                        v_x = float(velocity_inputs["vx"]) * math.cos(angle_radians)
+                        v_y = -float(velocity_inputs["vy"]) * math.sin(angle_radians)
                     except ValueError:
                         input_error = "Enter valid numbers for both velocities and the angle."
                     else:
@@ -143,10 +144,10 @@ while running:
     if playing:
         color_ball = (0, 255, 0)
 
-        y += (v_y*math.sin(math.radians(angle))*dt + 0.5*a_y*(dt**2))
+        y += (v_y*dt + 0.5*a_y*(dt**2))
         v_y += (a_y*dt)
 
-        x += (v_x*math.cos(math.radians(angle))*dt + 0.5*a_x*(dt**2))
+        x += (v_x*dt + 0.5*a_x*(dt**2))
 
         trail_positions.append((round(x), round(y)))
 
